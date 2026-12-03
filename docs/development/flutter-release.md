@@ -11,8 +11,8 @@ Core/Qt 的历史构建流程继续通过原有手动 workflow 运行。
 应分别验证为数字产品版本和 build ordinal。
 
 公开前需审查项目许可证、分发依赖及 notices、完整 SPDX SBOM、漏洞扫描和
-原生依赖扫描命中待审查，见 [安全验收记录](../validation/2026-12-03-f6-security.md)。
-Windows 原生验收证据。候选 ZIP 的文件清单和 SHA-256 验证方式见打包指南。
+Windows 原生验收证据。原生依赖扫描命中见 [安全验收记录](../validation/2026-12-03-f6-security.md)。
+候选 ZIP 的文件清单和 SHA-256 验证方式见打包指南。
 CI 中的 Profile 集成测试和 Release 启动检查分别记录。干净机器的系统版本、
 长路径和日常归档操作另行验收。原生 Installer、MSIX、Linux 和 macOS
 附件须通过各自验收后才能加入预览版。
