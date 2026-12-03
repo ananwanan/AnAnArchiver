@@ -1,0 +1,93 @@
+name: Flutter Windows candidate
+on: [workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build and test Core and C ABI Release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python -m pip install cmake ninja jinja2 jsonschema
+          perl --version
+          python scripts/resolve-dependencies.py --resolve-only --manifest out/dependencies/resolved-dependencies.json
+          python scripts/resolve-dependencies.py --core-only --replay-manifest out/dependencies/resolved-dependencies.json
+          ./scripts/Invoke-Msvc.ps1 cmake --preset core-release
+          ./scripts/Invoke-Msvc.ps1 cmake --build --preset core-release
+          ctest --test-dir out/build/core-release/application --output-on-failure --output-junit f6-core.xml
+          "ANANARCHIVER_DEPENDENCY_PREFIX=$PWD/out/build/core-release/dependencies/install" >> $env:GITHUB_ENV
+      - name: Select Flutter stable SDK for this run
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP 'litearc-flutter'
+          git clone --depth 1 --branch stable https://github.com/flutter/flutter.git $sdk
+          "$sdk/bin" >> $env:GITHUB_PATH
+          & "$sdk/bin/flutter.bat" --version --machine
+          & "$sdk/bin/flutter.bat" precache --windows
+      - name: Analyze and test Flutter
+        working-directory: frontend/flutter
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter gen-l10n
+          dart format --output=none --set-exit-if-changed lib test integration_test test_driver packages/litearc_binding/lib packages/litearc_binding/test packages/litearc_binding/tool
+          flutter analyze
+          flutter test --reporter expanded
+      - name: Prepare real archives for desktop and binding tests
+        run: |
+          ./out/build/core-release/application/tests/ananarchiver_c_api_tests.exe --generate-flutter-fixtures out/flutter-fixtures
+          python -X utf8 frontend/flutter/tool/generate_fixture.py out/flutter-fixtures/browse.xxx
+          python -X utf8 frontend/flutter/tool/generate_fixture.py out/flutter-fixtures/long.zip --entries 0 --long-names
+          python -X utf8 frontend/flutter/tool/generate_fixture.py out/flutter-fixtures/cancel.zip --entries 9000
+          "LITEARC_TEST_LIBRARY=$PWD/out/build/core-release/application/ananarchiver_c_api.dll" >> $env:GITHUB_ENV
+          "LITEARC_TEST_OPERATIONS=$PWD/out/flutter-fixtures" >> $env:GITHUB_ENV
+          "LITEARC_TEST_ARCHIVE=$PWD/out/flutter-fixtures/browse.xxx" >> $env:GITHUB_ENV
+          "LITEARC_TEST_LONG_ARCHIVE=$PWD/out/flutter-fixtures/long.zip" >> $env:GITHUB_ENV
+          "LITEARC_TEST_CANCEL_ARCHIVE=$PWD/out/flutter-fixtures/cancel.zip" >> $env:GITHUB_ENV
+      - name: Run binding tests against the Release library
+        working-directory: frontend/flutter/packages/litearc_binding
+        run: |
+          dart pub get --enforce-lockfile
+          dart analyze
+          dart test --reporter expanded
+      - name: Build fresh Flutter Release
+        working-directory: frontend/flutter
+        run: ../../scripts/Invoke-Msvc.ps1 flutter build windows --release --no-pub
+      - name: Package and verify the Windows candidate
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $redistVersion = (Get-Content "$vs/VC/Auxiliary/Build/Microsoft.VCRedistVersion.default.txt" -Raw).Trim()
+          $redist = Get-ChildItem "$vs/VC/Redist/MSVC/$redistVersion/x64" -Directory -Filter 'Microsoft.VC*.CRT'
+          if (@($redist).Count -ne 1) { throw 'Could not identify the default x64 CRT redistributable.' }
+          ./scripts/Package-Flutter-Windows.ps1 -BuildDirectory frontend/flutter/build/windows/x64/runner/Release -VCRuntimeDirectory $redist.FullName
+      - name: Drive native Flutter integration tests in Profile
+        working-directory: frontend/flutter
+        run: |
+          foreach ($target in @('browser', 'operations', 'desktop')) {
+            $arguments = @('--driver=test_driver/integration_test.dart', "--target=integration_test/${target}_test.dart", '--dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false', "--dart-define=FIXTURE=$env:LITEARC_TEST_ARCHIVE", "--dart-define=OPERATIONS_FIXTURES=$env:LITEARC_TEST_OPERATIONS")
+            ../../scripts/Invoke-Msvc.ps1 flutter drive --device-id=windows --profile @arguments
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: windows-diagnostics
+          path: |
+            out/dependencies/resolved-dependencies.json
+            out/build/core-release/application/f6-core.xml
+            out/build/core-release/**/Testing/Temporary/*.log
+            out/artifacts/flutter-windows/release-validation.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: windows-x64-internal-candidate
+          path: out/artifacts/flutter-windows/
+          if-no-files-found: error
