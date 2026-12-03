@@ -2,6 +2,7 @@
 #include <ananarchiver/c_api/ananarchiver.h>
 #include <atomic>
 #include <thread>
+#include <utility>
 using namespace extraction_tests;
 using namespace std::chrono_literals;
 namespace {
