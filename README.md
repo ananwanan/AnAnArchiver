@@ -4,6 +4,16 @@
 主线技术方案为 **Flutter / Dart 前端 + 稳定 C ABI + C++23 Application/Core +
 [libarchive/libarchive](https://github.com/libarchive/libarchive)**。
 
+## Windows Alpha 预览
+
+`0.1.0-alpha.1` 正在进行发布验收。通过验收后将在 GitHub Releases 提供
+Windows x64 Portable ZIP。下载 ZIP 后解压整个目录并运行 LiteArc.exe。
+应用可以在用户配置目录中保存设置与最近打开记录。
+
+候选构建和验收见 [发布准备](docs/development/flutter-release.md)。项目许可状态见
+[第三方通知](THIRD_PARTY_NOTICES.md)，安全问题报告见 [SECURITY.md](SECURITY.md)。
+一般问题可提交至 [GitHub Issues](https://github.com/ananwanan/AnAnArchiver/issues)。
+
 ## 主线与保留版本
 
 2026-11-05 起，`main` 用于 Flutter 前端开发。迁移前的完整 Qt 版本已保存在

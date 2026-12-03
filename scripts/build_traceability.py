@@ -235,7 +235,7 @@ def validate_generated_libarchive(config: dict, dependencies: list[dict], operat
 def build_record(config: dict, manifest: dict | None, dependencies: list[dict]) -> dict:
     git = ["git", "-C", config["root"]]
     revision = subprocess.check_output(git + ["rev-parse", "HEAD"], text=True).strip()
-    dirty = bool(subprocess.check_output(git + ["status", "--porcelain", "--untracked-files=no"], text=True).strip())
+    dirty = bool(subprocess.check_output(git + ["status", "--porcelain", "--ignore-submodules=all"], text=True).strip())
     if "SOURCE_DATE_EPOCH" in os.environ:
         timestamp = datetime.datetime.fromtimestamp(int(os.environ["SOURCE_DATE_EPOCH"]), datetime.timezone.utc)
     else:
@@ -251,7 +251,7 @@ def build_record(config: dict, manifest: dict | None, dependencies: list[dict]) 
     record = {
         "schema_version": 1,
         "built_at": timestamp.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "application": {"version": config["application_version"], "revision": revision, "dirty": dirty},
+        "application": {"version": config.get("product_version") or config["application_version"], "revision": revision, "dirty": dirty},
         "toolchain": config["toolchain"],
         "cmake_version": config["cmake_version"],
         "generator": config["generator"],

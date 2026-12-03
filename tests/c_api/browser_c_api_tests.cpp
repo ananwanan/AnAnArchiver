@@ -2,6 +2,7 @@
 #include <ananarchiver/c_api/ananarchiver.h>
 #include <atomic>
 #include <thread>
+#include <utility>
 using namespace extraction_tests;
 using namespace std::chrono_literals;
 namespace {
@@ -405,6 +406,7 @@ void desktopExport() {
 }
 } // namespace
 int main() {
+    initializeFixtureLocale();
     Tests tests;
     tests.run("F5 native export selection, durable delayed reads, capacity and cleanup",
               desktopExport);

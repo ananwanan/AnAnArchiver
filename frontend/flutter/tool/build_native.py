@@ -78,10 +78,33 @@ def main():
         if executable is None:
             raise RuntimeError('Flutter SDK not found; pass --flutter-root')
         sdk = Path(executable).resolve().parents[1]
+    for source, relative in (
+        (sdk / 'LICENSE', 'flutter-framework/LICENSE'),
+        (sdk / 'bin/cache/dart-sdk/LICENSE', 'dart-sdk/LICENSE'),
+        (app / 'assets/icons/LICENSE.txt', 'application-icons/LICENSE.txt'),
+    ):
+        destination = licenses / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+    if platform.system() == 'Windows':
+        engine = sdk / 'bin/cache/artifacts/engine'
+        notices = sorted(path for directory in ('windows-x64', 'windows-x64-release')
+                         for path in (engine / directory).glob('LICENSE*') if path.is_file())
+        for source in notices:
+            destination = licenses / 'flutter-engine' / source.parent.name / source.name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, destination)
     flutter = json.loads((sdk / 'bin/cache/flutter.version.json').read_text(encoding='utf-8'))
     flutter.pop('flutterRoot', None)
     flutter['nativeConfiguration'] = 'Release'
     flutter['architecture'] = args.architecture
+    flutter['ninjaVersion'] = subprocess.check_output(
+        ['ninja', '--version'], text=True).strip()
+    if platform.system() == 'Windows':
+        flutter['windowsSdkVersion'] = os.environ.get('WindowsSDKVersion', '').strip('\\') or None
+    elif platform.system() == 'Darwin':
+        flutter['macosSdkVersion'] = subprocess.check_output(
+            ['xcrun', '--sdk', 'macosx', '--show-sdk-version'], text=True).strip()
     (records / 'flutter-sdk.json').write_text(json.dumps(flutter, indent=2)+'\n', encoding='utf-8')
     shutil.copy2(app / 'pubspec.lock', records / 'pubspec.lock')
     shutil.copy2(app / 'packages/litearc_binding/binding-source.json', records / 'binding-source.json')

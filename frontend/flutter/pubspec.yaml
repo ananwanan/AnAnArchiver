@@ -1,7 +1,7 @@
 name: litearc
 description: LiteArc desktop archive browser.
 publish_to: none
-version: 1.0.0+1
+version: 0.1.0-alpha.1+1
 environment:
   sdk: '>=3.13.0 <4.0.0'
 dependencies:

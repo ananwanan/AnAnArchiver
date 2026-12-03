@@ -66,7 +66,7 @@ function(ananarchiver_configure_dependency_provenance)
         set(superbuild true)
     endif()
     foreach(variable IN ITEMS PROJECT_SOURCE_DIR CMAKE_BINARY_DIR ANANARCHIVER_DEPENDENCY_PREFIX
-            ANANARCHIVER_DEPENDENCY_MANIFEST PROJECT_VERSION CMAKE_VERSION CMAKE_GENERATOR
+            ANANARCHIVER_DEPENDENCY_MANIFEST PROJECT_VERSION LITEARC_PRODUCT_VERSION CMAKE_VERSION CMAKE_GENERATOR
             CMAKE_C_COMPILER_ID CMAKE_C_COMPILER_VERSION CMAKE_CXX_COMPILER_ID CMAKE_CXX_COMPILER_VERSION
             CMAKE_SYSTEM_NAME CMAKE_SYSTEM_PROCESSOR CMAKE_OSX_ARCHITECTURES ANDROID_ABI
             CMAKE_BUILD_TYPE CMAKE_C_FLAGS CMAKE_CXX_FLAGS ANANARCHIVER_QT_BUILD_DIRECTORY
@@ -109,7 +109,7 @@ function(ananarchiver_configure_dependency_provenance)
   \"qtbase_revision\":${json_qtbase_revision},
   \"superbuild\":${superbuild}, \"source_qt\":${source_qt}, \"system_backend\":${system_backend},
   \"libarchive_cng\":${libarchive_cng},
-  \"application_version\":${json_PROJECT_VERSION}, \"cmake_version\":${json_CMAKE_VERSION},
+  \"application_version\":${json_PROJECT_VERSION}, \"product_version\":${json_LITEARC_PRODUCT_VERSION}, \"cmake_version\":${json_CMAKE_VERSION},
   \"generator\":${json_CMAKE_GENERATOR}, \"external_libraries\":${external_libraries},
   \"toolchain\":{
     \"c_compiler\":{\"id\":${json_CMAKE_C_COMPILER_ID},\"version\":${json_CMAKE_C_COMPILER_VERSION}},

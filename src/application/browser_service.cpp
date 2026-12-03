@@ -3,6 +3,7 @@
 #include <ananarchiver/libarchive_reader.h>
 #include <ananarchiver/password.h>
 #include <array>
+#include <utility>
 
 namespace ananarchiver::application {
 namespace {
