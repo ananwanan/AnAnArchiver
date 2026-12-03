@@ -39,6 +39,15 @@ try {
         $BuildDirectory = Join-Path $app 'build/windows/x64/runner/Release'
     }
     $source = (Resolve-Path -LiteralPath $BuildDirectory).Path
+    $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $source 'LiteArc.exe'))
+    if ($versionInfo.ProductVersion -cne $ProductVersion -or $versionInfo.FileVersion -cne $ProductVersion) {
+        throw 'PE version metadata differs from the requested product version.'
+    }
+    $built = Get-Content -LiteralPath (Join-Path $source 'litearc-build/dependency-provenance.json') -Raw | ConvertFrom-Json
+    $revision = git -C $root rev-parse HEAD
+    if ($LASTEXITCODE -ne 0 -or $built.application.dirty -or $built.application.revision -cne $revision) {
+        throw 'Release provenance differs from the current clean application revision.'
+    }
     $staging = Join-Path $workspace 'LiteArc'
     # Copy the Flutter runner's installed payload, then include the x64 CRT.
     # The approved redistributable directory is supplied by the build host.
