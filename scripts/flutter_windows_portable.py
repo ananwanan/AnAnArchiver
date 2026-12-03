@@ -172,6 +172,10 @@ def main():
             sums = args.verify.with_name("SHA256SUMS.txt").read_text(encoding="utf-8")
             if expected not in sums.splitlines():
                 raise ValueError("SHA256SUMS.txt does not match the ZIP")
+            external = args.verify.with_name("build-manifest.json").read_bytes()
+            with ZipFile(args.verify) as bundle:
+                if external != bundle.read("LiteArc/build-manifest.json"):
+                    raise ValueError("External build manifest differs from the archived copy")
             print(json.dumps(report, indent=2))
         elif args.output:
             package(args.stage, args.output, args.version)
