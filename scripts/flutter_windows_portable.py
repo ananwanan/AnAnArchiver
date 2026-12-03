@@ -13,7 +13,7 @@ from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 REQUIRED = {
     "LiteArc.exe", "flutter_windows.dll", "ananarchiver_c_api.dll",
     "data/app.so", "data/icudtl.dat", "README.txt",
-    "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll", "data/flutter_assets/AssetManifest.bin",
+    "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll", "data/flutter_assets/AssetManifest.bin", "data/flutter_assets/NOTICES.Z",
     "litearc-build/dependency-provenance.json", "litearc-build/flutter-sdk.json",
     "litearc-build/resolved-dependencies.json", "litearc-build/pubspec.lock",
 }

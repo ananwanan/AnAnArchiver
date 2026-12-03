@@ -69,6 +69,16 @@ jobs:
           $redist = Get-ChildItem "$vs/VC/Redist/MSVC/$redistVersion/x64" -Directory -Filter 'Microsoft.VC*.CRT'
           if (@($redist).Count -ne 1) { throw 'Could not identify the default x64 CRT redistributable.' }
           ./scripts/Package-Flutter-Windows.ps1 -BuildDirectory frontend/flutter/build/windows/x64/runner/Release -VCRuntimeDirectory $redist.FullName
+      - name: Launch the extracted package with a minimal PATH
+        run: |
+          $artifact = Get-ChildItem out/artifacts/flutter-windows -Filter '*-portable.zip'
+          $sha = ((Get-Content out/artifacts/flutter-windows/SHA256SUMS.txt) -split ' ')[0]
+          $path = Join-Path $env:RUNNER_TEMP 'LiteArc package smoke'
+          ./scripts/Test-Flutter-WindowsPortable.ps1 -Archive $artifact.FullName -Sha256 $sha -Destination $path
+          $app = Get-Process -Name LiteArc | Where-Object Path -eq "$path\LiteArc\LiteArc.exe"
+          if (-not $app.CloseMainWindow() -or -not $app.WaitForExit(15000)) {
+            throw 'The extracted app did not close normally.'
+          }
       - name: Drive native Flutter integration tests in Profile
         working-directory: frontend/flutter
         run: |

@@ -82,6 +82,13 @@ def main():
     flutter.pop('flutterRoot', None)
     flutter['nativeConfiguration'] = 'Release'
     flutter['architecture'] = args.architecture
+    flutter['ninjaVersion'] = subprocess.check_output(
+        ['ninja', '--version'], text=True).strip()
+    if platform.system() == 'Windows':
+        flutter['windowsSdkVersion'] = os.environ.get('WindowsSDKVersion', '').strip('\\') or None
+    elif platform.system() == 'Darwin':
+        flutter['macosSdkVersion'] = subprocess.check_output(
+            ['xcrun', '--sdk', 'macosx', '--show-sdk-version'], text=True).strip()
     (records / 'flutter-sdk.json').write_text(json.dumps(flutter, indent=2)+'\n', encoding='utf-8')
     shutil.copy2(app / 'pubspec.lock', records / 'pubspec.lock')
     shutil.copy2(app / 'packages/litearc_binding/binding-source.json', records / 'binding-source.json')
