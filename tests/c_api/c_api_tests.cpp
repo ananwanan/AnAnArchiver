@@ -476,6 +476,7 @@ void operationPoliciesAndFormats() {
 } // namespace
 
 int main(int argc, char** argv) {
+    initializeFixtureLocale();
     if (argc == 3 && std::string_view(argv[1]) == "--generate-flutter-fixtures") {
         const auto directory = pathFromUtf8(argv[2]);
         std::filesystem::create_directories(directory);

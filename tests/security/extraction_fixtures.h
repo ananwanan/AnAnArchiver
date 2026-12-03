@@ -11,6 +11,7 @@
 #include <array>
 #include <cerrno>
 #include <chrono>
+#include <clocale>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -122,6 +123,17 @@ struct ArchiveDeleter {
 struct EntryDeleter {
     void operator()(archive_entry* entry) const noexcept { archive_entry_free(entry); }
 };
+
+inline void initializeFixtureLocale() {
+#if defined(_WIN32)
+    const char* name = ".UTF-8";
+#elif defined(__APPLE__)
+    const char* name = "en_US.UTF-8";
+#else
+    const char* name = "C.UTF-8";
+#endif
+    check(std::setlocale(LC_CTYPE, name) != nullptr, "Initialize fixture UTF-8 locale");
+}
 
 inline la_ssize_t writeFixture(archive* handle, void* clientData, const void* data,
                               std::size_t size) {

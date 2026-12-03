@@ -45,13 +45,7 @@ bool canCreateSymlinks(const std::filesystem::path& root) {
 
 int main() {
     try {
-#ifdef _WIN32
-        check(std::setlocale(LC_CTYPE, ".UTF-8") != nullptr, "Initialize fixture process UTF-8 locale");
-#elif defined(__APPLE__)
-        check(std::setlocale(LC_CTYPE, "en_US.UTF-8") != nullptr, "Initialize fixture process UTF-8 locale");
-#else
-        check(std::setlocale(LC_CTYPE, "C.UTF-8") != nullptr, "Initialize fixture process UTF-8 locale");
-#endif
+        initializeFixtureLocale();
         TemporaryDirectory fixtures;
         Tests tests;
         const bool symlinksSupported = canCreateSymlinks(fixtures.path);

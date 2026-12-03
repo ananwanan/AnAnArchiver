@@ -406,6 +406,7 @@ void desktopExport() {
 }
 } // namespace
 int main() {
+    initializeFixtureLocale();
     Tests tests;
     tests.run("F5 native export selection, durable delayed reads, capacity and cleanup",
               desktopExport);
