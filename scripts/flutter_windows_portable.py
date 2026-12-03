@@ -35,6 +35,8 @@ def validate_path(name):
         ) for part in path.parts
     ) or path.is_absolute():
         raise ValueError(f"Invalid Windows package path: {name!r}")
+    if any(part.casefold() in {".git", ".dart_tool", "cmakefiles"} for part in path.parts):
+        raise ValueError(f"Unexpected development directory: {name!r}")
     lower = path.name.casefold()
     if lower.startswith(("qt5", "qt6", "qwindows", ".env")) or lower.endswith(
         (".pdb", ".obj", ".lib", ".ilk", ".pfx", ".p12", ".pem", ".key", ".log")
@@ -63,27 +65,33 @@ def verify(archive, version):
         raise ValueError("Archive filename does not match the requested release")
     with ZipFile(archive) as bundle:
         names = set()
+        parents = set()
         hashes = {}
         for entry in bundle.infolist():
             name = entry.filename.removeprefix("LiteArc/")
             if name == entry.filename or entry.is_dir() or stat.S_ISLNK(entry.external_attr >> 16):
                 raise ValueError(f"Unexpected ZIP entry: {entry.filename!r}")
             validate_path(name)
-            if name.casefold() in names:
-                raise ValueError(f"Duplicate Windows package path: {name!r}")
-            names.add(name.casefold())
+            folded = name.casefold()
+            ancestors = {str(parent) for parent in PurePosixPath(folded).parents} - {"."}
+            if folded in names or folded in parents or ancestors & names:
+                raise ValueError(f"Conflicting Windows package path: {name!r}")
+            names.add(folded)
+            parents.update(ancestors)
             with bundle.open(entry) as stream:
                 hashes[name] = digest(stream)
             if name.casefold().endswith((".dll", ".exe")):
                 with bundle.open(entry) as stream:
                     verify_pe(stream, name)
+        missing = REQUIRED - hashes.keys()
+        if missing:
+            raise ValueError(f"Incomplete bundle. Missing required files: {sorted(missing)}")
+        if not any(path.startswith("litearc-build/licenses/") for path in hashes):
+            raise ValueError("Incomplete bundle. Missing license notices.")
         with bundle.open("LiteArc/data/app.so") as stream:
             aot = stream.read(20)
         if len(aot) != 20 or aot[:6] != b"\x7fELF\x02\x01" or aot[18:20] != b"\x3e\x00":
             raise ValueError("Expected the Flutter AOT x86_64 ELF snapshot")
-        missing = REQUIRED - hashes.keys()
-        if missing or not any(p.startswith("litearc-build/licenses/") for p in hashes):
-            raise ValueError(f"Incomplete bundle. Missing required files: {sorted(missing)} or notices")
         manifest = json.loads(bundle.read("LiteArc/build-manifest.json"))
         if hashes.pop("build-manifest.json") is None or hashes != manifest["files"]:
             raise ValueError("Build manifest file inventory does not match the ZIP")
