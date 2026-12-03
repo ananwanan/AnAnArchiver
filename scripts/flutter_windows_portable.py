@@ -143,16 +143,17 @@ def package(source, output, version):
     manifest = {"schema_version": 1, "product_version": version, "platform": "windows-x64",
                 "configuration": "Release", "channel": "alpha", "native": native,
                 "flutter": flutter, "files": {name: file_digest(path) for name, path in candidates.items()}}
+    manifest_bytes = (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
     with tempfile.TemporaryDirectory(dir=output) as work:
         staged = Path(work) / target.name
         with ZipFile(staged, "w", compression=ZIP_DEFLATED) as bundle:
             for name, path in candidates.items():
                 bundle.write(path, f"LiteArc/{name}")
-            bundle.writestr("LiteArc/build-manifest.json", json.dumps(manifest, indent=2) + "\n")
+            bundle.writestr("LiteArc/build-manifest.json", manifest_bytes)
         report = verify(staged, version)
         staged.replace(target)
 
-    (output / "build-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (output / "build-manifest.json").write_bytes(manifest_bytes)
     (output / "SHA256SUMS.txt").write_text(f"{report['sha256']}  {target.name}\n", encoding="utf-8")
     (output / "release-validation.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
