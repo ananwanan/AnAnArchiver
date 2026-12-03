@@ -70,3 +70,4 @@ C ABI 可独立于 GUI 构建；Flutter 归档浏览与解压/创建已验证 Wi
 
 - [Flutter Alpha 发布准备](development/flutter-release.md)
 - [F6 性能验收记录](validation/2026-12-03-f6-performance.md)
+- [F6 安全验收记录](validation/2026-12-03-f6-security.md)
